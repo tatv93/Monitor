@@ -22,9 +22,9 @@ where make >nul 2>nul
 if not errorlevel 1 (
     make CXX="%CXX%" CXXFLAGS="%CXXFLAGS%" LDFLAGS="%LDFLAGS%" all
 ) else (
-    "%CXX%" %CXXFLAGS% %LDFLAGS% -o DocFlow.Monitor.exe main.cpp
+    "%CXX%" %CXXFLAGS% %LDFLAGS% -o DocFlow.Monitor.Lite.exe main.cpp
 )
 if errorlevel 1 exit /b %errorlevel%
 
-if /i not "%~1"=="--no-run" .\DocFlow.Monitor.exe
+if /i not "%~1"=="--no-run" .\DocFlow.Monitor.Lite.exe
 endlocal

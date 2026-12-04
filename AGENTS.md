@@ -6,7 +6,7 @@
 - Standard build+run: `build.bat` (sets PATH to `C:\msys64\mingw64\bin;C:\msys64\usr\bin`, runs `make all`, then runs the exe).
 - Keep `-static -mwindows` in CXXFLAGS — the exe must be self-contained (no MSYS2 DLLs) and windowless (GUI subsystem, no console).
 - Gotcha: editing Makefile variables does NOT trigger a rebuild (Makefile isn't a dependency). Run `make clean` first after changing CXXFLAGS.
-- Output binary: `DocFlow.Monitor.exe`. `make run` also works with PATH set.
+- Output binary: `DocFlow.Monitor.Lite.exe`. `make run` also works with PATH set.
 
 ## App behavior
 
