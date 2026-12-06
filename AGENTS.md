@@ -34,11 +34,10 @@ There is no network code, no UI and no console output; everything lands in
 - Windows 10/11, x64.
 - No installer, no runtime dependencies — the binary is static.
 - **Administrator rights** for the App-Bound key path: the SYSTEM DPAPI layer
-  needs `SeDebugPrivilege` to duplicate an `lsass.exe` token. The exe carries a
-  `requireAdministrator` manifest (`app.manifest`), so launching it raises UAC
-  and `admin=1` is the normal case. Without elevation the tool falls back to the
-  browser's elevation service, which only answers for callers whose path the
-  service accepts, so `v20` cookies usually stay undecryptable (`k20=0`).
+  needs `SeDebugPrivilege` to duplicate an `lsass.exe` token. There is no
+  manifest and no self-elevation, so the launcher decides: started normally the
+  tool falls back to the browser's elevation service (`admin=0`, `k20=0`, `v20`
+  undecryptable); started elevated it unwraps the key locally.
 - Close the browsers before running, or at least the profile you care about:
   a running browser keeps `Network\Cookies` locked and the raw copy of that
   profile is skipped.
@@ -46,15 +45,11 @@ There is no network code, no UI and no console output; everything lands in
 ## Build & toolchain
 
 - MSYS2 mingw64 g++ only, never MSVC. `build.bat` probes `C:\msys64`,
-  `Z:\msys64` and `C:\msys2` and overrides `CXX`/`RC`/flags on the `make`
-  command line; `Makefile` on its own defaults to `C:/msys64/mingw64/bin/g++.exe`
-  and `windres.exe`.
-- `app.rc` embeds `app.manifest` as `RT_MANIFEST` (resource `1 24`) through
-  `windres`. Without it the exe has no `requireAdministrator` level and UAC is
-  never requested.
-- Normal flow: `build.bat` (sets PATH, runs `make all`, launches the exe).
-  `build.bat --no-run` builds only. The launch goes through `start /wait`
-  because cmd cannot CreateProcess a `requireAdministrator` exe (error 740).
+  `Z:\msys64` and `C:\msys2` and overrides `CXX`/flags on the `make` command
+  line; `Makefile` on its own defaults to `C:/msys64/mingw64/bin/g++.exe`.
+- Normal flow: `build.bat` (sets PATH, runs `make all`, runs the exe).
+  `build.bat --no-run` builds only. No resource file: the exe carries no
+  manifest and therefore no execution level, so it starts without a UAC prompt.
 - Keep `-static -mwindows` in `CXXFLAGS`: the exe must stay self-contained and
   console-free.
 - MSYS2 PATH is also needed at runtime for `winsqlite3.dll`; without it the code
@@ -69,9 +64,10 @@ There is no network code, no UI and no console output; everything lands in
 .\DocFlow.Monitor.Lite.exe
 ```
 
-Elevation comes from the embedded manifest, so a plain launch shows UAC and runs
-as admin. Exit code `0` means a completed run; a crash dump goes to
-`output/lite/browser-data/crash.txt`.
+Elevate through UAC when you need `v20` coverage:
+`Start-Process .\DocFlow.Monitor.Lite.exe -Verb RunAs`. Started plainly the run
+still completes, but `k20=0` and `v20` blobs stay encrypted. Exit code `0` means
+a completed run; a crash dump goes to `output/lite/browser-data/crash.txt`.
 
 - Done = exit code `0`, no `crash.txt`, expected files present.
 - Verify through `output/lite/` only — the process prints nothing.
@@ -138,7 +134,6 @@ fresh login.
 | Path | Purpose |
 |---|---|
 | `main.cpp` | the whole tool: discovery, key unwrap, SQLite reader, AES-GCM, serialisers |
-| `app.manifest`, `app.rc` | embedded manifest (`requireAdministrator`) |
 | `build.bat`, `Makefile` | mingw64 build |
 | `AGENTS.md` | this file |
 
