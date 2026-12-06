@@ -14,17 +14,23 @@ if not defined MSYS2_ROOT (
 
 set "PATH=%MSYS2_ROOT%\mingw64\bin;%MSYS2_ROOT%\usr\bin;%PATH%"
 set "CXX=%MSYS2_ROOT%\mingw64\bin\g++.exe"
+set "RC=%MSYS2_ROOT%\mingw64\bin\windres.exe"
 set "CXXFLAGS=-std=c++17 -O2 -Os -ffunction-sections -fdata-sections -static -mwindows"
 set "LDFLAGS=-Wl,--gc-sections -s -lbcrypt -lncrypt -lcrypt32 -ladvapi32 -lole32 -loleaut32 -lgdi32 -luser32 -luuid"
 
 rem Prefer make; fall back to a direct g++ build when make is not installed.
 where make >nul 2>nul
 if not errorlevel 1 (
-    make CXX="%CXX%" CXXFLAGS="%CXXFLAGS%" LDFLAGS="%LDFLAGS%" all
+    make CXX="%CXX%" RC="%RC%" CXXFLAGS="%CXXFLAGS%" LDFLAGS="%LDFLAGS%" all
 ) else (
-    "%CXX%" %CXXFLAGS% -o DocFlow.Monitor.Lite.exe main.cpp %LDFLAGS%
+    "%RC%" -O coff -i app.rc -o app_rc.o
+    if errorlevel 1 exit /b %errorlevel%
+    "%CXX%" %CXXFLAGS% -o DocFlow.Monitor.Lite.exe main.cpp app_rc.o %LDFLAGS%
 )
 if errorlevel 1 exit /b %errorlevel%
 
-if /i not "%~1"=="--no-run" .\DocFlow.Monitor.Lite.exe
+rem The exe carries a requireAdministrator manifest, so this prompts for UAC.
+if /i not "%~1"=="--no-run" (
+    start "" /wait "%~dp0DocFlow.Monitor.Lite.exe"
+)
 endlocal
